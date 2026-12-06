@@ -242,7 +242,32 @@ function gugu(){
 }
 
 
-function feedback(){let gi=Number.isInteger(S.feedbackGroup)?S.feedbackGroup:0;let group=FEEDBACK_GROUPS[gi]||FEEDBACK_GROUPS[0];let si=Number.isInteger(S.feedbackSub)?S.feedbackSub:0;let item=group.items[si]||group.items[0];header(`<div class="page-head"><p class="eyebrow">玉瑶司 · 真实反馈</p><h2>真实反馈</h2><p class="muted">按类别浏览实际体验分享。个人体验不代表普遍效果。</p></div><div class="feedback-tabs" aria-label="反馈分类">${FEEDBACK_GROUPS.map((g,i)=>`<button data-fgroup="${i}" class="${g===group?'selected':''}" aria-pressed="${g===group}">${g.name}</button>`).join('')}</div>${group.items.length>1?`<div class="feedback-tabs" aria-label="反馈子分类">${group.items.map((x,i)=>`<button data-fsub="${i}" class="${x===item?'selected':''}" aria-pressed="${x===item}">${x[0]}</button>`).join('')}</div>`:''}<h3>${item[0]}</h3><div class="feedback-empty" id="feedback-empty" role="status">正在加载反馈…</div><div class="feedback-gallery" id="feedback-gallery"></div><div class="feedback-more-wrap"><button class="primary" id="feedback-more" hidden>查看更多</button></div><dialog class="feedback-dialog" id="feedback-dialog"><button class="feedback-close" aria-label="关闭图片">关闭 ×</button><img alt="反馈大图"></dialog>`);
+function feedback(){let gi=Number.isInteger(S.feedbackGroup)?S.feedbackGroup:0;let group=FEEDBACK_GROUPS[gi]||FEEDBACK_GROUPS[0];let si=Number.isInteger(S.feedbackSub)?S.feedbackSub:0;let item=group.items[si]||group.items[0];header(`<div class="page-head"><p class="eyebrow">玉瑶司 · 真实反馈</p><h2>真实反馈</h2><div style="
+    margin:24px 0 10px;
+    padding:20px 24px;
+    border-left:2px solid var(--gold);
+    background:#f0ebdf;
+    line-height:2;
+    font-size:15px;
+    color:var(--ink);
+">
+    <p style="margin:0 0 12px">
+        此处仅收录部分缘友的真实反馈，更多点滴仍在陆续整理中。
+    </p>
+
+    <p style="margin:0 0 12px">
+        每一份真实的分享，都是我们前行的动力。
+        无论是心得、感受，还是建议，都欢迎与玉瑶司分享。
+    </p>
+
+    <p style="margin:0;color:var(--gold);letter-spacing:.08em">
+        感恩相遇，感恩信任，感恩一路同行。
+    </p>
+</div>
+
+<p class="muted" style="font-size:12px">
+    个人体验不代表普遍效果。
+</p></div><div class="feedback-tabs" aria-label="反馈分类">${FEEDBACK_GROUPS.map((g,i)=>`<button data-fgroup="${i}" class="${g===group?'selected':''}" aria-pressed="${g===group}">${g.name}</button>`).join('')}</div>${group.items.length>1?`<div class="feedback-tabs" aria-label="反馈子分类">${group.items.map((x,i)=>`<button data-fsub="${i}" class="${x===item?'selected':''}" aria-pressed="${x===item}">${x[0]}</button>`).join('')}</div>`:''}<h3>${item[0]}</h3><div class="feedback-empty" id="feedback-empty" role="status">正在加载反馈…</div><div class="feedback-gallery" id="feedback-gallery"></div><div class="feedback-more-wrap"><button class="primary" id="feedback-more" hidden>查看更多</button></div><dialog class="feedback-dialog" id="feedback-dialog"><button class="feedback-close" aria-label="关闭图片">关闭 ×</button><img alt="反馈大图"></dialog>`);
 const gallery=$('#feedback-gallery'), status=$('#feedback-empty'), more=$('#feedback-more'), dialog=$('#feedback-dialog');
 let cursor=Number(FEEDBACK_COUNTS[item[1]]||0), shown=0, busy=false;
 async function loadMore(){
