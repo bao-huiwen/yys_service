@@ -271,40 +271,64 @@ function feedback(){let gi=Number.isInteger(S.feedbackGroup)?S.feedbackGroup:0;l
     个人体验不代表普遍效果。
 </p></div><div class="feedback-tabs" aria-label="反馈分类">${FEEDBACK_GROUPS.map((g,i)=>`<button data-fgroup="${i}" class="${g===group?'selected':''}" aria-pressed="${g===group}">${g.name}</button>`).join('')}</div>${group.items.length>1?`<div class="feedback-tabs" aria-label="反馈子分类">${group.items.map((x,i)=>`<button data-fsub="${i}" class="${x===item?'selected':''}" aria-pressed="${x===item}">${x[0]}</button>`).join('')}</div>`:''}<h3>${item[0]}</h3><div class="feedback-empty" id="feedback-empty" role="status">正在加载反馈…</div><div class="feedback-gallery" id="feedback-gallery"></div><div class="feedback-more-wrap"><button class="primary" id="feedback-more" hidden>查看更多</button></div><dialog class="feedback-dialog" id="feedback-dialog"><button class="feedback-close" aria-label="关闭图片">关闭 ×</button><img alt="反馈大图"></dialog>`);
 const gallery=$('#feedback-gallery'), status=$('#feedback-empty'), more=$('#feedback-more'), dialog=$('#feedback-dialog');
-const total=Number(FEEDBACK_COUNTS[item[1]]||0);
-let shown=0, failed=0, pending=total;
-const queue=[];let active=0;
-function pump(){if(!gallery.isConnected)return;while(active<4&&queue.length){const [b,n,retry]=queue.shift();active++;fetchTile(b,n,retry);}}
+const total=Number(FEEDBACK_COUNTS[item[1]]||0), key=item[1];
+let shown=0, failed=0, pending=total, active=0, stopped=false;
+const queue=[], controllers=new Set();
+feedbackCleanup=()=>{stopped=true;queue.length=0;controllers.forEach(c=>c.abort());controllers.clear();};
 function updateProgress(){
- if(!gallery.isConnected)return;
+ if(stopped||!gallery.isConnected)return;
  status.hidden=false;more.hidden=true;
- status.textContent=!total?'此分类暂无反馈。':pending?`共 ${total} 张反馈 · 已加载 ${shown} 张 · 还有 ${pending} 张正在加载${failed?` · ${failed} 张待重试`:''}`:`已展示 ${shown} / ${total} 张反馈${failed?' · 未加载图片可点击重试':' · 全部加载完成'}`;
+ status.textContent=!total?'此分类暂无反馈。':pending?`共 ${total} 张反馈 · 已加载 ${shown} 张 · 还有 ${pending} 张待加载${failed?` · ${failed} 张待重试`:''}`:`已展示 ${shown} / ${total} 张反馈${failed?' · 未加载图片可点击重试':' · 全部加载完成'}`;
 }
-function fetchTile(b,n,retry=false){
- if(retry){failed--;pending++;}
- b.className='feedback-tile pending';b.disabled=true;b.textContent='';b.onclick=null;
- const img=new Image();img.alt=item[0]+'反馈 '+n;img.decoding='async';img.loading='eager';
- if(n>total-4)img.setAttribute('fetchpriority','high');
- img.hidden=true;b.append(img);
- function finish(ok){active--;pending--;img.onload=null;img.onerror=null;
- if(ok){shown++;img.hidden=false;b.className='feedback-tile';b.disabled=false;b.onclick=()=>{if(typeof dialog.showModal==='function'){dialog.querySelector('img').src=img.src;dialog.showModal()}else window.open(img.src,'_blank','noopener')};}
- else{failed++;img.remove();b.className='feedback-tile failed';b.disabled=false;b.textContent='加载失败 · 点击重试';b.onclick=()=>{b.disabled=true;queue.unshift([b,n,true]);pump();};}
- updateProgress();pump();}
- img.onload=()=>finish(true);img.onerror=()=>finish(false);
- img.src='images/feedback/'+item[1]+'/'+String(n).padStart(2,'0')+'.jpg';
- updateProgress();
+function pump(){if(stopped||!gallery.isConnected)return;while(active<6&&queue.length){const [b,n]=queue.shift();active++;fetchTile(b,n);}}
+async function fetchTile(b,n){
+ const url=feedbackURL(key,n), c=new AbortController();controllers.add(c);
+ try{
+  const src=await feedbackImage(url,c,12000);
+  if(stopped)return;
+  const img=new Image();img.alt=item[0]+'反馈 '+n;img.decoding='async';
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=src;});
+  if(stopped)return;
+  b.replaceChildren(img);b.className='feedback-tile';b.disabled=false;shown++;
+  b.onclick=()=>{if(typeof dialog.showModal==='function'){dialog.querySelector('img').src=src;dialog.showModal()}else window.open(url,'_blank','noopener');};
+ }catch(e){if(stopped)return;failed++;b.className='feedback-tile failed';b.disabled=false;b.textContent='加载失败 · 点击重试';b.onclick=()=>{b.disabled=true;b.className='feedback-tile pending';b.textContent='';failed--;pending++;queue.unshift([b,n]);updateProgress();pump();};}
+ finally{controllers.delete(c);active--;if(!stopped){pending--;updateProgress();pump();}}
 }
-function loadMore(){if(gallery.children.length)return;updateProgress();for(let n=total;n>0;n--){const b=document.createElement('button');b.className='feedback-tile pending';b.disabled=true;b.setAttribute('aria-label','反馈图片 '+n);gallery.append(b);queue.push([b,n,false]);}pump();}
-more.onclick=loadMore;dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close()};dialog.addEventListener('close',()=>dialog.querySelector('img').removeAttribute('src'));
-document.querySelectorAll('[data-fgroup]').forEach(b=>b.onclick=()=>{S.feedbackGroup=Number(b.dataset.fgroup);S.feedbackSub=0;render()});document.querySelectorAll('[data-fsub]').forEach(b=>b.onclick=()=>{S.feedbackSub=Number(b.dataset.fsub);render()});loadMore();}
+for(let n=total;n>0;n--){const b=document.createElement('button');b.className='feedback-tile pending';b.disabled=true;b.setAttribute('aria-label','反馈图片 '+n);gallery.append(b);queue.push([b,n]);}
+// Reuse completed images immediately, without waiting behind network requests.
+for(let i=queue.length-1;i>=0;i--){const [b,n]=queue[i];if(feedbackCache.has(feedbackURL(key,n))){queue.splice(i,1);active++;fetchTile(b,n);}}
+updateProgress();pump();
+dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close()};dialog.addEventListener('close',()=>dialog.querySelector('img').removeAttribute('src'));
+function switchTab(g,sub){if(S.feedbackGroup===g&&S.feedbackSub===sub)return;const y=window.scrollY;S.feedbackGroup=g;S.feedbackSub=sub;render();window.scrollTo({top:y,behavior:'instant'});}
+document.querySelectorAll('[data-fgroup]').forEach(b=>b.onclick=()=>switchTab(Number(b.dataset.fgroup),0));document.querySelectorAll('[data-fsub]').forEach(b=>b.onclick=()=>switchTab(gi,Number(b.dataset.fsub)));}
 function compare(){let ps=S.compare.map(id=>P.find(p=>p.id===id)).filter(Boolean);header(`<div class="page-head"><h2>服务对比</h2><p class="muted">最多对比 3 项</p></div><div class="comparison">${ps.length?ps.map(p=>`<article class="card"><h3>${escape(p.name)}</h3><p class="chip">${escape(p.category)} / ${escape(p.subcategory)}</p><p class="price">${escape(p.price)}</p><p>${escape(p.description)}</p><button data-detail="${p.id}">查看详情</button><button data-compare="${p.id}">移除</button></article>`).join(''):'<p>请先在图鉴或详情页添加需要对比的服务。</p>'}</div><button data-act="catalog">返回服务图鉴</button>`)}
 function copy(t){if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(()=>alert('已复制')).catch(()=>fallback(t));else fallback(t)}function fallback(t){let el=document.createElement('textarea');el.value=t;document.body.append(el);el.select();try{document.execCommand('copy');alert('已复制')}catch{alert('请手动复制')}el.remove()}
 function bind(){document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>{let a=b.dataset.act;if(a==='home')view('home');else if(a==='start'||a==='restart')start();else if(a==='unsure'){start();choose('不确定','我不确定属于哪类')}else if(a==='previous')previous();else if(a==='explore'){if(S.step>=4)S.step=3;view('explore')}else if(a==='edit')back(Math.max(0,S.answers.length-1));else if(a==='results')view('results');else if(a==='catalog')view('catalog');else if(a==='about')view('about');else if(a==='merit')view('merit');else if(a==='gugu')view('gugu');else if(a==='feedback')view('feedback');else if(a==='allcats'){S.category=null;S.sub=null;view('catalog')}else if(a==='compare')view('compare');else if(a==='copy')copy('玉瑶司 · 需求摘要\n'+summary());else if(a==='copyconsult'){let p=P.find(x=>x.id===S.detail);copy('玉瑶司 · 咨询摘要\n意向服务：'+(p?.name||'待确认')+'\n'+summary())}}));document.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.choice==='图鉴'){view('catalog');return}choose(b.dataset.choice,b.dataset.label)}));document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>back(Number(b.dataset.back))));document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{S.category=S.category===b.dataset.cat?null:b.dataset.cat;S.sub=null;render()}));document.querySelectorAll('[data-sub]').forEach(b=>b.addEventListener('click',()=>{S.sub=S.sub===b.dataset.sub?null:b.dataset.sub;render()}));document.querySelectorAll('[data-detail]').forEach(b=>b.addEventListener('click',()=>{S.detail=b.dataset.detail;view('detail')}));document.querySelectorAll('[data-consult]').forEach(b=>b.addEventListener('click',()=>{S.detail=b.dataset.consult;view('consult')}));document.querySelectorAll('[data-compare]').forEach(b=>b.addEventListener('click',()=>{let id=b.dataset.compare;if(S.compare.includes(id))S.compare=S.compare.filter(x=>x!==id);else if(S.compare.length<3)S.compare.push(id);else{alert('最多对比3项');return}render()}));let input=$('#search');if(input)input.addEventListener('input',()=>{let pos=input.selectionStart;S.query=input.value;catalog();let next=$('#search');next.focus();next.setSelectionRange(pos,pos)})}
-function render(){persist();({home,explore,results,catalog,detail,consult,about,merit,gugu,feedback,compare}[S.view]||home)();document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.act===S.view)b.setAttribute("aria-current","page")});window.scrollTo(0,0)}
+function render(){feedbackCleanup();feedbackCleanup=()=>{};stopWarm();persist();({home,explore,results,catalog,detail,consult,about,merit,gugu,feedback,compare}[S.view]||home)();document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.act===S.view)b.setAttribute("aria-current","page")});window.scrollTo(0,0)}
 try{let saved=JSON.parse(sessionStorage.getItem('yy_v2'));if(saved&&Array.isArray(saved.answers)&&Number.isInteger(saved.step)&&saved.step>=0&&saved.step<=4)S={...S,...saved,history:Array.isArray(saved.history)?saved.history:[]}}catch{}
-// Warm only the first two default feedback images after the main page is ready.
-const feedbackWarm=[];
-function warmFeedback(){if(S.view!=='home'||document.hidden||navigator.connection?.saveData)return;for(let n=FEEDBACK_COUNTS.course;n>FEEDBACK_COUNTS.course-2;n--){const img=new Image();img.src='images/feedback/course/'+String(n).padStart(2,'0')+'.jpg';feedbackWarm.push(img);}}
-window.YY_APP={products:P,matches,start,previous,render,ROOT,SUB};render();if(document.readyState==='complete')setTimeout(warmFeedback,700);else window.addEventListener('load',()=>setTimeout(warmFeedback,700),{once:true});
+// Shared session cache and cancellable background warm-up.
+const feedbackCache=new Map();
+let feedbackCleanup=()=>{}, warmController=null, warmGeneration=0;
+const feedbackURL=(key,n)=>'images/feedback/'+key+'/'+String(n).padStart(2,'0')+'.jpg';
+async function feedbackImage(url,controller,timeout){
+ if(feedbackCache.has(url))return feedbackCache.get(url);
+ const timer=setTimeout(()=>controller.abort(),timeout);
+ try{const response=await fetch(url,{signal:controller.signal,cache:'default'});if(!response.ok)throw Error('HTTP '+response.status);const blob=await response.blob();if(controller.signal.aborted)throw Error('cancelled');if(feedbackCache.has(url))return feedbackCache.get(url);const src=URL.createObjectURL(blob);feedbackCache.set(url,src);return src;}finally{clearTimeout(timer);}
+}
+function stopWarm(){warmGeneration++;if(warmController)warmController.abort();warmController=null;}
+async function warmFeedback(){
+ if(S.view!=='home'||document.hidden||navigator.connection?.saveData)return;
+ const generation=++warmGeneration;
+ // One image per category first, then a second pass. Only one background request at a time.
+ for(let offset=0;offset<2;offset++)for(const [key,count] of Object.entries(FEEDBACK_COUNTS)){
+  if(generation!==warmGeneration||S.view!=='home'||document.hidden)return;
+  if(count<=offset)continue;const url=feedbackURL(key,count-offset);if(feedbackCache.has(url))continue;
+  const c=new AbortController();warmController=c;try{await feedbackImage(url,c,5000);}catch{}finally{if(warmController===c)warmController=null;}
+  await new Promise(r=>setTimeout(r,120));
+ }
+}
+window.YY_APP={products:P,matches,start,previous,render,ROOT,SUB};render();
+if(document.readyState==='complete')setTimeout(warmFeedback,500);else window.addEventListener('load',()=>setTimeout(warmFeedback,500),{once:true});
+
 })();
 </script></body></html>
