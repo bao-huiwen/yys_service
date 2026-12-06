@@ -135,6 +135,14 @@ const FEEDBACK_GROUPS = [
 // 每类图片实际数量：上传后修改对应数字。默认预留30张，文件名01.jpg、02.jpg…30.jpg。
 const FEEDBACK_COUNTS = {course:23, xiuyule:5, tea:3, sachet:12, consult:9, blessing:0, ceremony:1, talisman:11};
 const FEEDBACK_PAGE_SIZE = 30;
+const feedbackURL=(key,n)=>'images/feedback/'+key+'/'+String(n).padStart(2,'0')+'.jpg';
+const feedbackWarmImages=[];
+// Start all available first-four images immediately, round-robin by category.
+for(let offset=0;offset<4;offset++)for(const [key,total] of Object.entries(FEEDBACK_COUNTS)){
+ if(total<=offset)continue;
+ const img=new Image();img.loading='eager';img.fetchPriority='auto';feedbackWarmImages.push(img);img.src=feedbackURL(key,total-offset);
+}
+
 
 function gugu(){
     header(`
@@ -269,28 +277,22 @@ function feedback(){let gi=Number.isInteger(S.feedbackGroup)?S.feedbackGroup:0;l
     个人体验不代表普遍效果。
 </p></div><div class="feedback-tabs" aria-label="反馈分类">${FEEDBACK_GROUPS.map((g,i)=>`<button data-fgroup="${i}" class="${g===group?'selected':''}" aria-pressed="${g===group}">${g.name}</button>`).join('')}</div>${group.items.length>1?`<div class="feedback-tabs" aria-label="反馈子分类">${group.items.map((x,i)=>`<button data-fsub="${i}" class="${x===item?'selected':''}" aria-pressed="${x===item}">${x[0]}</button>`).join('')}</div>`:''}<h3>${item[0]}</h3><div class="feedback-empty" id="feedback-empty" role="status">正在加载反馈…</div><div class="feedback-gallery" id="feedback-gallery"></div><div class="feedback-more-wrap"><button class="primary" id="feedback-more" hidden>查看更多</button></div><dialog class="feedback-dialog" id="feedback-dialog"><button class="feedback-close" aria-label="关闭图片">关闭 ×</button><img alt="反馈大图"></dialog>`);
 const gallery=$('#feedback-gallery'), status=$('#feedback-empty'), more=$('#feedback-more'), dialog=$('#feedback-dialog');
-let cursor=Number(FEEDBACK_COUNTS[item[1]]||0), shown=0, busy=false;
-async function loadMore(){
- if(busy)return;busy=true;more.hidden=true;status.hidden=false;status.textContent=`共 ${cursor} 张反馈，正在加载…`;
- let added=0, timedOut=false;
- try{
- while(cursor>0&&added<FEEDBACK_PAGE_SIZE&&gallery.isConnected){
-  const count=Math.min(cursor,FEEDBACK_PAGE_SIZE-added);
-  const nums=Array.from({length:count},()=>cursor--);
-  await Promise.all(nums.map(n=>new Promise(resolve=>{
-   const img=new Image();img.alt=item[0]+'反馈 '+n;img.decoding='async';
-   const b=document.createElement('button');b.className='feedback-tile';b.style.minHeight='180px';b.style.background='#f0ebdf';b.setAttribute('aria-label','放大'+img.alt);gallery.append(b);
-   let done=false;
-   const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.onload=null;img.onerror=null;
-    if(ok&&gallery.isConnected){b.append(img);b.hidden=false;b.style.display='';b.onclick=()=>{if(typeof dialog.showModal==='function'){dialog.querySelector('img').src=img.src;dialog.showModal()}else window.open(img.src,'_blank','noopener')};added++;shown++;status.textContent=`共 ${FEEDBACK_COUNTS[item[1]]} 张反馈，已加载 ${shown} 张，正在加载其余图片…`;}
-    else b.remove();resolve();};
-   const timer=setTimeout(()=>{timedOut=true;finish(false);img.removeAttribute('src')},20000);
-   img.onload=()=>finish(true);img.onerror=()=>finish(false);
-   img.src='images/feedback/'+item[1]+'/'+String(n).padStart(2,'0')+'.jpg';
-  })));
+const total=FEEDBACK_COUNTS[item[1]]||0;
+let shown=0, failed=0;
+function update(){status.hidden=false;status.textContent=!total?'暂无反馈，敬请期待。':shown===total?`共 ${total} 张反馈 · 全部加载完成`:`共 ${total} 张反馈 · 已加载 ${shown} 张${failed?` · ${failed} 张加载失败，可点击重试`:''}${total>shown+failed?` · ${total-shown-failed} 张正在加载`:''}`;}
+function loadMore(){
+ more.hidden=true;update();
+ for(let n=total;n>0;n--){
+  const url=feedbackURL(item[1],n), b=document.createElement('button'), img=new Image();
+  b.className='feedback-tile';b.style.minHeight='180px';b.style.background='#f0ebdf';
+  img.alt=item[0]+'反馈 '+n;img.loading='eager';img.fetchPriority=total-n<4?'high':'auto';
+  b.setAttribute('aria-label','放大'+img.alt);gallery.append(b);
+  let state='pending';
+  img.onload=()=>{if(state!=='pending')return;state='loaded';shown++;b.replaceChildren(img);update();};
+  img.onerror=()=>{if(state!=='pending')return;state='failed';failed++;b.textContent='加载失败 · 点击重试';update();};
+  b.onclick=()=>{if(state==='failed'){failed--;state='pending';b.textContent='正在重新加载…';update();img.src=url;return;}if(state!=='loaded')return;if(typeof dialog.showModal==='function'){dialog.querySelector('img').src=url;dialog.showModal()}else window.open(url,'_blank','noopener');};
+  img.src=url;
  }
- }catch(e){console.error('反馈加载失败',e);timedOut=true;}
- finally{busy=false;if(gallery.isConnected){status.hidden=false;status.textContent=shown===FEEDBACK_COUNTS[item[1]]?(shown?`共 ${shown} 张反馈 · 全部加载完成`:'暂无反馈，敬请期待。'):`已展示 ${shown} / ${FEEDBACK_COUNTS[item[1]]} 张反馈，部分图片未加载成功，请重新进入此分类。`;more.hidden=cursor<=0;}}
 }
 more.onclick=loadMore;dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close()};dialog.addEventListener('close',()=>dialog.querySelector('img').removeAttribute('src'));
 document.querySelectorAll('[data-fgroup]').forEach(b=>b.onclick=()=>{S.feedbackGroup=Number(b.dataset.fgroup);S.feedbackSub=0;render()});document.querySelectorAll('[data-fsub]').forEach(b=>b.onclick=()=>{S.feedbackSub=Number(b.dataset.fsub);render()});loadMore();}
@@ -300,23 +302,5 @@ function bind(){document.querySelectorAll('[data-act]').forEach(b=>b.addEventLis
 function render(){persist();({home,explore,results,catalog,detail,consult,about,merit,gugu,feedback,compare}[S.view]||home)();document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.act===S.view)b.setAttribute("aria-current","page")});window.scrollTo(0,0)}
 try{let saved=JSON.parse(sessionStorage.getItem('yy_v2'));if(saved&&Array.isArray(saved.answers)&&Number.isInteger(saved.step)&&saved.step>=0&&saved.step<=4)S={...S,...saved,history:Array.isArray(saved.history)?saved.history:[]}}catch{}
 window.YY_APP={products:P,matches,start,previous,render,ROOT,SUB};render();
-// Warm the first four displayed images of every nonempty category.
-// Native image requests only; retain references for the lifetime of the page.
-const feedbackWarmImages=[];
-function warmAllFeedback(){
- if(feedbackWarmImages.length)return;
- for(let offset=0;offset<4;offset++){
-  for(const [key,total] of Object.entries(FEEDBACK_COUNTS)){
-   if(total<=offset)continue;
-   const img=new Image();
-   img.fetchPriority='low';
-   feedbackWarmImages.push(img);
-   img.src='images/feedback/'+key+'/'+String(total-offset).padStart(2,'0')+'.jpg';
-  }
- }
-}
-// Start immediately after initial render, without waiting for window.load.
-setTimeout(warmAllFeedback,0);
-
 })();
 </script></body></html>
