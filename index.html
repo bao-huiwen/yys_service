@@ -300,31 +300,23 @@ function bind(){document.querySelectorAll('[data-act]').forEach(b=>b.addEventLis
 function render(){persist();({home,explore,results,catalog,detail,consult,about,merit,gugu,feedback,compare}[S.view]||home)();document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.act===S.view)b.setAttribute("aria-current","page")});window.scrollTo(0,0)}
 try{let saved=JSON.parse(sessionStorage.getItem('yy_v2'));if(saved&&Array.isArray(saved.answers)&&Number.isInteger(saved.step)&&saved.step>=0&&saved.step<=4)S={...S,...saved,history:Array.isArray(saved.history)?saved.history:[]}}catch{}
 window.YY_APP={products:P,matches,start,previous,render,ROOT,SUB};render();
-// Native background warmup: first two images in every nonempty category.
-const feedbackWarmQueue=[];
-for(let offset=0;offset<2;offset++){
- for(const [key,total] of Object.entries(FEEDBACK_COUNTS)){
-  if(total>offset)feedbackWarmQueue.push('images/feedback/'+key+'/'+String(total-offset).padStart(2,'0')+'.jpg');
+// Warm the first four displayed images of every nonempty category.
+// Native image requests only; retain references for the lifetime of the page.
+const feedbackWarmImages=[];
+function warmAllFeedback(){
+ if(feedbackWarmImages.length)return;
+ for(let offset=0;offset<4;offset++){
+  for(const [key,total] of Object.entries(FEEDBACK_COUNTS)){
+   if(total<=offset)continue;
+   const img=new Image();
+   img.fetchPriority='low';
+   feedbackWarmImages.push(img);
+   img.src='images/feedback/'+key+'/'+String(total-offset).padStart(2,'0')+'.jpg';
+  }
  }
 }
-let feedbackWarmTimer=0, feedbackWarmImage=null;
-function scheduleFeedbackWarmup(){
- if(feedbackWarmTimer||feedbackWarmImage||!feedbackWarmQueue.length)return;
- if(document.hidden||S.view==='feedback')return;
- feedbackWarmTimer=setTimeout(()=>{
-  feedbackWarmTimer=0;
-  if(document.hidden||S.view==='feedback')return;
-  const img=new Image();feedbackWarmImage=img;img.fetchPriority='low';img.decoding='async';
-  const finish=()=>{img.onload=null;img.onerror=null;feedbackWarmImage=null;scheduleFeedbackWarmup();};
-  img.onload=finish;img.onerror=finish;img.src=feedbackWarmQueue.shift();
- },800);
-}
-window.addEventListener('load',scheduleFeedbackWarmup,{once:true});
-if(document.readyState==='complete')scheduleFeedbackWarmup();
-document.addEventListener('visibilitychange',scheduleFeedbackWarmup);
-// Resume warmup after navigation away from the gallery.
-const feedbackWarmObserver=new MutationObserver(scheduleFeedbackWarmup);
-feedbackWarmObserver.observe(document.getElementById('app'),{childList:true});
+// Start immediately after initial render, without waiting for window.load.
+setTimeout(warmAllFeedback,0);
 
 })();
 </script></body></html>
