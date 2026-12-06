@@ -155,12 +155,14 @@ function releaseFeedbackImages(active){
   e.notify=null;
   if(e.key!==active && e.state==='pending' && FEEDBACK_COUNTS[e.key]-e.n>=4){
    e.img.onload=null;e.img.onerror=null;e.img.removeAttribute('src');feedbackImages.delete(url);
-  }else if(e.key!==active)e.img.fetchPriority='auto';
+  }else if(e.key!==active)e.img.fetchPriority=FEEDBACK_COUNTS[e.key]-e.n<4?'high':'auto';
  }
 }
 // Immediately warm the first four displayed images of every nonempty category.
-for(let offset=0;offset<4;offset++)for(const [key,total] of Object.entries(FEEDBACK_COUNTS)){
- if(total>offset)startFeedbackImage(feedbackImage(key,total-offset));
+const feedbackWarmOrder=['talisman','ceremony','consult','xiuyule','tea','sachet','course','blessing'];
+for(let offset=0;offset<4;offset++)for(const key of feedbackWarmOrder){
+ const total=FEEDBACK_COUNTS[key];
+ if(total>offset)startFeedbackImage(feedbackImage(key,total-offset),'high');
 }
 
 function gugu(){
@@ -319,11 +321,11 @@ function loadMore(){
    if(state!=='loaded')return;
    if(typeof dialog.showModal==='function'){dialog.querySelector('img').src=e.url;dialog.showModal()}else window.open(e.url,'_blank','noopener');
   };
-  refresh();startFeedbackImage(e,total-n<4?'high':'auto');
+  refresh();startFeedbackImage(e,total-n<4?'high':item[1]==='course'?'low':'auto');
  }
 }
 more.onclick=loadMore;dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close()};dialog.addEventListener('close',()=>dialog.querySelector('img').removeAttribute('src'));
-document.querySelectorAll('[data-fgroup]').forEach(b=>b.onclick=()=>{S.feedbackGroup=Number(b.dataset.fgroup);S.feedbackSub=0;render()});document.querySelectorAll('[data-fsub]').forEach(b=>b.onclick=()=>{S.feedbackSub=Number(b.dataset.fsub);render()});loadMore();}
+document.querySelectorAll('[data-fgroup]').forEach(b=>b.onclick=()=>{S.feedbackGroup=Number(b.dataset.fgroup);S.feedbackSub=S.feedbackGroup===3?2:0;render()});document.querySelectorAll('[data-fsub]').forEach(b=>b.onclick=()=>{S.feedbackSub=Number(b.dataset.fsub);render()});loadMore();}
 function compare(){let ps=S.compare.map(id=>P.find(p=>p.id===id)).filter(Boolean);header(`<div class="page-head"><h2>服务对比</h2><p class="muted">最多对比 3 项</p></div><div class="comparison">${ps.length?ps.map(p=>`<article class="card"><h3>${escape(p.name)}</h3><p class="chip">${escape(p.category)} / ${escape(p.subcategory)}</p><p class="price">${escape(p.price)}</p><p>${escape(p.description)}</p><button data-detail="${p.id}">查看详情</button><button data-compare="${p.id}">移除</button></article>`).join(''):'<p>请先在图鉴或详情页添加需要对比的服务。</p>'}</div><button data-act="catalog">返回服务图鉴</button>`)}
 function copy(t){if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(()=>alert('已复制')).catch(()=>fallback(t));else fallback(t)}function fallback(t){let el=document.createElement('textarea');el.value=t;document.body.append(el);el.select();try{document.execCommand('copy');alert('已复制')}catch{alert('请手动复制')}el.remove()}
 function bind(){document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>{let a=b.dataset.act;if(a==='home')view('home');else if(a==='start'||a==='restart')start();else if(a==='unsure'){start();choose('不确定','我不确定属于哪类')}else if(a==='previous')previous();else if(a==='explore'){if(S.step>=4)S.step=3;view('explore')}else if(a==='edit')back(Math.max(0,S.answers.length-1));else if(a==='results')view('results');else if(a==='catalog')view('catalog');else if(a==='about')view('about');else if(a==='merit')view('merit');else if(a==='gugu')view('gugu');else if(a==='feedback')view('feedback');else if(a==='allcats'){S.category=null;S.sub=null;view('catalog')}else if(a==='compare')view('compare');else if(a==='copy')copy('玉瑶司 · 需求摘要\n'+summary());else if(a==='copyconsult'){let p=P.find(x=>x.id===S.detail);copy('玉瑶司 · 咨询摘要\n意向服务：'+(p?.name||'待确认')+'\n'+summary())}}));document.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.choice==='图鉴'){view('catalog');return}choose(b.dataset.choice,b.dataset.label)}));document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>back(Number(b.dataset.back))));document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{S.category=S.category===b.dataset.cat?null:b.dataset.cat;S.sub=null;render()}));document.querySelectorAll('[data-sub]').forEach(b=>b.addEventListener('click',()=>{S.sub=S.sub===b.dataset.sub?null:b.dataset.sub;render()}));document.querySelectorAll('[data-detail]').forEach(b=>b.addEventListener('click',()=>{S.detail=b.dataset.detail;view('detail')}));document.querySelectorAll('[data-consult]').forEach(b=>b.addEventListener('click',()=>{S.detail=b.dataset.consult;view('consult')}));document.querySelectorAll('[data-compare]').forEach(b=>b.addEventListener('click',()=>{let id=b.dataset.compare;if(S.compare.includes(id))S.compare=S.compare.filter(x=>x!==id);else if(S.compare.length<3)S.compare.push(id);else{alert('最多对比3项');return}render()}));let input=$('#search');if(input)input.addEventListener('input',()=>{let pos=input.selectionStart;S.query=input.value;catalog();let next=$('#search');next.focus();next.setSelectionRange(pos,pos)})}
