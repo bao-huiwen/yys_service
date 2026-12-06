@@ -112,17 +112,135 @@ function consult(){let p=P.find(x=>x.id===S.detail);header(`<div class="page-hea
 function merit(){header(`<div class="merit-only"><img class="merit-image" src="images/suixi.jpg" alt="随喜功德" onerror="this.hidden=true;this.style.display='none';this.nextElementSibling.hidden=false"><div class="merit-placeholder" hidden>随喜功德图片待上传</div></div>`)}
 function about(){header(`<div class="page-head"><p class="eyebrow">ABOUT · 玉瑶司</p><h2>先问心，再寻解。</h2></div><div class="detail"><img class="yy-square-image yy-about-image" src="images/about.jpg" alt="玉瑶司" loading="lazy" onerror="this.hidden=true"/><p>「问心寻解」是玉瑶司的互动服务导航：从当前困惑出发，了解可能相关的实体产品、食品、咨询、课程、法会与开光服务。</p><p>如果希望进一步了解，可以在群里或者联系曾曾或火火沟通。本页面不公开联系方式。</p><p class="muted">服务描述保留原始提供文本，其中传统功效属于商家描述与文化信仰表述，不应被理解为经科学验证的效果承诺。食品及身心相关服务不替代医疗诊断或治疗。</p><section class="merit-section"><p class="eyebrow">随缘 · 随心</p><h3>随喜功德</h3><p>感恩每一份善意与支持。若您愿意，可随心随缘，量力而行。随喜与否，皆不影响您对玉瑶司服务的了解与选择。</p><img class="merit-image" src="images/suixi.jpg" alt="随喜功德" onerror="this.hidden=true;this.style.display='none';this.nextElementSibling.hidden=false"><div class="merit-placeholder" hidden>随喜功德图片待上传</div></section><button class="primary" data-act="start">开始探索</button></div>`)}
 // 新增页面：关于咕咕、真实反馈。图片清单可在此维护。
-const GUGU_TEXT = '咕咕是一个法力高强的道长'; // 后续填写咕咕介绍
+const GUGU_TEXT = `
+
+曹玉鼎，法名玉鼎，大家更习惯称呼他为「咕咕」。
+
+自2008年起研习传统文化，涉猎东西方宗教学、哲学与心理学，后入道门，承习师门法脉，修习山、医、命、相、卜五术。
+
+十余年的学习与实践，从传统经典到现实人生，从天地之理到人心之惑，始终不离一个初心：
+
+与人为善，以己之能，接济苍生。
+
+2023年，创办玉瑶司国学工作室，希望让传统文化不只存在于典籍之中，也能走进寻常人的生活。
+
+`; // 后续填写咕咕介绍
 const FEEDBACK_GROUPS = [
  {name:'课程',items:[['课程','course']]},
  {name:'修愈乐茶饮与香囊',items:[['修愈乐','xiuyule'],['茶饮','tea'],['香囊','sachet']]},
  {name:'咨询',items:[['咨询','consult']]},
- {name:'buff区',items:[['加持','blessing'],['法会','ceremony'],['符箓类','talisman']]}
+ {name:'buff区',items:[['加持','blessing'],['法会','ceremony'],['符箓类','talisman']]},
 ];
 // 每类图片实际数量：上传后修改对应数字。默认预留100张，文件名01.jpg、02.jpg…100.jpg。
 const FEEDBACK_COUNTS = {course:100, xiuyule:100, tea:100, sachet:100, consult:100, blessing:100, ceremony:100, talisman:100};
 const FEEDBACK_PAGE_SIZE = 12;
-function gugu(){header(`<div class="page-head"><p class="eyebrow">玉瑶司 · 关于咕咕</p><h2>关于咕咕</h2></div><article class="detail"><img class="gugu-photo" src="images/gugu.jpg" alt="咕咕" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="merit-placeholder" hidden>图片待更新</div>${GUGU_TEXT?`<p style="white-space:pre-line">${escape(GUGU_TEXT)}</p>`:'<p class="muted">介绍待更新。</p>'}</article>`)}
+
+function gugu(){
+    header(`
+    <div class="page-head">
+        <p class="eyebrow">玉瑶司 · 关于咕咕</p>
+        <h2>关于咕咕</h2>
+    </div>
+
+    <article class="detail">
+
+        <div style="text-align:center;margin:10px 0 30px">
+            <h2 style="font-weight:500;letter-spacing:.15em">
+                以道修身，以善待人
+            </h2>
+            <p class="muted">
+                以所学之能，行济世之心。
+            </p>
+        </div>
+
+        <!-- 第一张图片：个人简介海报 -->
+        <img class="gugu-photo"
+             src="images/gugu.jpg"
+             alt="咕咕个人简介"
+             loading="lazy"
+             onerror="this.hidden=true">
+
+        <div style="text-align:center;margin:40px 0 20px">
+            <p class="eyebrow">初 心 · 所 行</p>
+            <h2 style="font-weight:500">初心与所行</h2>
+        </div>
+
+        <p style="white-space:pre-line;line-height:2.2">
+            ${escape(GUGU_TEXT.trim())}
+        </p>
+
+        <!-- 第二张图片 -->
+        <img class="gugu-photo"
+             src="images/gugu2.jpg"
+             alt="咕咕"
+             loading="lazy"
+             onerror="this.hidden=true">
+
+        <section style="
+            border-top:1px solid var(--line);
+            margin-top:40px;
+            padding-top:30px;
+        ">
+
+            <h2 style="
+                text-align:center;
+                font-weight:500;
+                letter-spacing:.1em;
+                color:var(--gold);
+            ">
+                相信科学 · 拒绝迷信
+            </h2>
+
+            <p>
+                传统文化的意义，不在于让人盲目依赖某种力量，
+                而在于为认识自己、理解世界、面对生活提供另一种思考的角度。
+            </p>
+
+            <p>
+                我们尊重传统，也尊重科学；
+                敬畏天地，也重视人的主观能动性。
+            </p>
+
+            <p>
+                不以未知制造恐惧，不以困惑束缚人心。
+            </p>
+
+            <p>
+                愿每一位来到玉瑶司的朋友，
+                都能逐渐看清自己的内心，
+                找到属于自己的方向。
+            </p>
+
+        </section>
+
+        <div style="
+            text-align:center;
+            padding:35px 15px;
+            margin:30px 0;
+            background:var(--deep);
+            color:#d9bf84;
+            letter-spacing:.12em;
+            line-height:2.5;
+        ">
+            无缘千金难求道<br>
+            有缘分文不取收<br><br>
+
+            <span style="font-size:23px">
+                念念不忘，必有回响。
+            </span>
+        </div>
+
+        <div style="text-align:center">
+            <button class="primary" data-act="start">
+                开始探索　→
+            </button>
+        </div>
+
+    </article>
+    `)
+}
+
+
 function feedback(){let gi=Number.isInteger(S.feedbackGroup)?S.feedbackGroup:0;let group=FEEDBACK_GROUPS[gi]||FEEDBACK_GROUPS[0];let si=Number.isInteger(S.feedbackSub)?S.feedbackSub:0;let item=group.items[si]||group.items[0];header(`<div class="page-head"><p class="eyebrow">玉瑶司 · 真实反馈</p><h2>真实反馈</h2><p class="muted">按类别浏览实际体验分享。个人体验不代表普遍效果。</p></div><div class="feedback-tabs" aria-label="反馈分类">${FEEDBACK_GROUPS.map((g,i)=>`<button data-fgroup="${i}" class="${g===group?'selected':''}" aria-pressed="${g===group}">${g.name}</button>`).join('')}</div>${group.items.length>1?`<div class="feedback-tabs" aria-label="反馈子分类">${group.items.map((x,i)=>`<button data-fsub="${i}" class="${x===item?'selected':''}" aria-pressed="${x===item}">${x[0]}</button>`).join('')}</div>`:''}<h3>${item[0]}</h3><div class="feedback-empty" id="feedback-empty" role="status">正在加载反馈…</div><div class="feedback-gallery" id="feedback-gallery"></div><div class="feedback-more-wrap"><button class="primary" id="feedback-more" hidden>查看更多</button></div><dialog class="feedback-dialog" id="feedback-dialog"><button class="feedback-close" aria-label="关闭图片">关闭 ×</button><img alt="反馈大图"></dialog>`);
 const gallery=$('#feedback-gallery'), status=$('#feedback-empty'), more=$('#feedback-more'), dialog=$('#feedback-dialog');
 let cursor=Number(FEEDBACK_COUNTS[item[1]]||0), shown=0, busy=false;
