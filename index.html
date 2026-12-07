@@ -334,7 +334,23 @@ document.querySelectorAll('[data-fgroup]').forEach(b=>b.onclick=()=>{S.feedbackG
 // 示例（取消注释并填写实际内容）：
 // {title:'活动名称',date:'2026-12-07',text:'活动介绍\n第二段文字',images:['images/activities/event-01/01.jpg','images/activities/event-01/02.jpg']},
 const ACTIVITIES = [
+
     {
+        title: '神秘睡眠好物',
+        date: '马上上新',
+        text: '立刻睡觉！',
+        images: [
+        ]
+    },
+    {
+        title: '圣诞灵签',
+        date: '长期起码到圣诞节之前都有之后也在啊哈哈哈哈',
+        text: '点击链接：https://bao-huiwen.github.io/sdwx/',
+        images: [
+            'images/activities/event-03/03.jpg',
+        ]
+    },
+        {
         title: '冬至',
         date: '2026-12-09',
         text: `冬至阳生，万象更新。✨
@@ -359,21 +375,6 @@ const ACTIVITIES = [
             'images/activities/event-01/01.jpg',
         ]
     },
-    {
-        title: '神秘睡眠好物',
-        date: '马上上新',
-        text: '立刻睡觉！',
-        images: [
-        ]
-    },
-    {
-        title: '圣诞灵签',
-        date: '长期起码到圣诞节之前都有之后也在啊哈哈哈哈',
-        text: '点击链接：https://bao-huiwen.github.io/sdwx/',
-        images: [
-            'images/activities/event-03/01.jpg',
-        ]
-    }
 ];
 function activities(){
  const items=ACTIVITIES.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
