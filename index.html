@@ -77,7 +77,7 @@ function previous(){if(S.view==='explore'){if(S.step>0)back(S.step-1);else resto
 function start(){S.history.push(snapshot());S={...S,view:'explore',answers:[],step:0,multi:[]};render()}
 function choose(v,l){if(S.answers[S.step]?.value!==v)S.answers=S.answers.slice(0,S.step);S.answers[S.step]={value:v,label:l};S.step++;if(S.step>=4)S.view='results';render()}
 function back(n){S.step=Math.max(0,Math.min(3,n));view('explore',false)}
-function header(body){$('#app').innerHTML=`<div class="shell"><header class="top"><button class="brand" data-act="home">玉瑶司 <small>· 问心寻解</small></button><nav><button data-act="gugu">关于咕咕</button><button data-act="explore">需求探索</button><button data-act="catalog">服务图鉴</button><button data-act="feedback">真实反馈</button><button data-act="about">关于我们</button><button data-act="merit">随喜功德</button></nav></header><main>${S.view!=='home'?'<div class="global-back-wrap"><button class="global-back" data-act="previous">← 返回上一级</button></div>':''}${body}</main><footer>玉瑶司 · 心有所惑，循迹而解。<br>本页面仅为服务信息导航，传统文化与祈福实践不保证现实结果，不能替代专业医疗、心理、法律或财务建议。探索选择仅存储于当前浏览器会话。<div class="yy-visitor-count" style="margin-top:8px;color:var(--gold)"><span class="yy-visitor-number">访问量统计中…</span></div></footer></div>`;bind()}
+function header(body){$('#app').innerHTML=`<div class="shell"><header class="top"><button class="brand" data-act="home">玉瑶司 <small>· 问心寻解</small></button><nav><button data-act="gugu">关于咕咕</button><button data-act="explore">需求探索</button><button data-act="catalog">服务图鉴</button><button data-act="feedback">真实反馈</button><button data-act="about">关于我们</button><button data-act="merit">随喜功德</button></nav></header><main>${S.view!=='home'?'<div class="global-back-wrap"><button class="global-back" data-act="previous">← 返回上一级</button></div>':''}${body}</main><footer>玉瑶司 · 心有所惑，循迹而解。<br>本页面仅为服务信息导航，传统文化与祈福实践不保证现实结果，不能替代专业医疗、心理、法律或财务建议。探索选择仅存储于当前浏览器会话。<div class="yy-visitor-count" style="margin-top:8px;color:var(--gold)"><span class="yy-visitor-number">缘起至今 · 累计访问量</span> <span class="yy-hit-slot"></span></div></footer></div>`;bind()}
 const button=(l,v)=>`<button class="choice" data-choice="${escape(v)}" data-label="${escape(l)}">${escape(l)}<span>↗</span></button>`;
 function home(){header(`<section class="hero"><div class="hero-side hero-side-left" aria-label="无缘千金难求道">无缘千金难求道</div><div class="hero-side hero-side-right" aria-label="有缘分文不取收">有缘分文不取收</div><div class="hero-center"><div class="seal"><span>玉</span><span>瑶</span><span>司</span></div><p class="eyebrow">Y U · Y A O · S I</p><h1>念念不忘<br><em>必有回响</em></h1><p>每个人的困惑都有不同的来处。<br>让我们从你的问题开始。</p><button class="primary" data-act="start">开始探索　→</button><div class="home-links"><button data-act="catalog">直接查看全部服务</button><button data-act="unsure">我不知道自己需要什么</button><button data-act="about">了解玉瑶司</button></div></div></section>`)}
 function path(){return `<aside class="path"><p class="eyebrow">探索之径 · 点击返回</p><div class="nodes"><button class="node ${S.step===0?'active':'done'}" data-back="0">起点</button>${S.answers.map((a,i)=>`<span class="connector">│</span><button class="node done" data-back="${i+1}"><small>${STAGES[i]}</small>${escape(a.label)}</button>`).join('')}</div></aside>`}
@@ -335,26 +335,17 @@ function render(){if(S.view!=='feedback')releaseFeedbackImages(null);persist();(
 try{let saved=JSON.parse(sessionStorage.getItem('yy_v2'));if(saved&&Array.isArray(saved.answers)&&Number.isInteger(saved.step)&&saved.step>=0&&saved.step<=4)S={...S,...saved,history:Array.isArray(saved.history)?saved.history:[]}}catch{}
 window.YY_APP={products:P,matches,start,previous,render,ROOT,SUB};render();
 })();
-</script><div id="vercount_container_page_pv" hidden aria-hidden="true"><span id="vercount_value_page_pv"></span></div>
-<script>
+</script><script>
 (function(){
- const source=document.getElementById('vercount_value_page_pv');
- let unavailable=false;
- function sync(){
-  const value=source.textContent.trim();
-  const label=/^\d[\d,]*$/.test(value)?'缘起至今，已迎来 '+Number(value.replace(/,/g,'')).toLocaleString('zh-CN')+' 次访问。':unavailable?'累计访问量：暂不可用':'访问量统计中…';
-  const number=document.querySelector('.yy-visitor-number');
-  if(number&&number.textContent!==label)number.textContent=label;
- }
- new MutationObserver(sync).observe(source,{childList:true,characterData:true,subtree:true});
+ const badge=new Image();
+ badge.alt='累计访问次数';badge.style.cssText='height:20px;width:auto;vertical-align:middle;max-width:100%';
+ badge.fetchPriority='low';badge.referrerPolicy='no-referrer';
+ let failed=false;
+ function sync(){const slot=document.querySelector('.yy-hit-slot');if(!slot)return;if(failed){slot.textContent='暂不可用';return;}if(badge.parentNode!==slot)slot.appendChild(badge);}
+ badge.onerror=()=>{failed=true;sync();};
  new MutationObserver(sync).observe(document.getElementById('app'),{childList:true});
- const script=document.createElement('script');
- script.async=true;
- script.src='https://events.vercount.one/js';
- script.onerror=()=>{unavailable=true;sync();};
- setTimeout(()=>{unavailable=true;sync();},10000);
- document.body.appendChild(script);
  sync();
+ badge.src='https://hits.sh/bao-huiwen.github.io/yys_service.svg?view=total&label=%E6%AC%A1&color=a88752&labelColor=15352e';
 })();
 </script>
 </body></html>
