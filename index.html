@@ -136,25 +136,27 @@ const FEEDBACK_GROUPS = [
 const FEEDBACK_COUNTS = {course:23, xiuyule:5, tea:3, sachet:12, consult:9, blessing:0, ceremony:1, talisman:11};
 const FEEDBACK_PAGE_SIZE = 30;
 const feedbackURL=(key,n)=>'images/feedback/'+key+'/'+String(n).padStart(2,'0')+'.jpg';
+const feedbackCDN='https://cdn.jsdelivr.net/gh/bao-huiwen/yys_service@HEAD/';
 const feedbackImages=new Map();
 function feedbackImage(key,n){
  const url=feedbackURL(key,n);
  if(feedbackImages.has(url))return feedbackImages.get(url);
  const img=new Image();img.loading='eager';
- const entry={img,key,n,url,state:'pending',notify:null};
- img.onload=()=>{entry.state='loaded';if(entry.notify)entry.notify();};
- img.onerror=()=>{entry.state='failed';if(entry.notify)entry.notify();};
+ const entry={img,key,n,url,state:'pending',notify:null,origin:false,timer:null};
+ img.onload=()=>{clearTimeout(entry.timer);entry.state='loaded';if(entry.notify)entry.notify();};
+ function fallback(){clearTimeout(entry.timer);if(!entry.origin){entry.origin=true;img.src=entry.url;}else{entry.state='failed';if(entry.notify)entry.notify();}}
+ img.onerror=fallback;entry.fallback=fallback;
  feedbackImages.set(url,entry);return entry;
 }
 function startFeedbackImage(entry,priority='auto'){
  entry.img.fetchPriority=priority;
- if(!entry.img.hasAttribute('src'))entry.img.src=entry.url;
+ if(!entry.img.hasAttribute('src')){entry.origin=false;entry.timer=setTimeout(()=>{if(entry.state==='pending'&&!entry.origin)entry.fallback();},4000);entry.img.src=feedbackCDN+entry.url;}
 }
 function releaseFeedbackImages(active){
  for(const [url,e] of feedbackImages){
   e.notify=null;
   if(e.key!==active && e.state==='pending' && FEEDBACK_COUNTS[e.key]-e.n>=4){
-   e.img.onload=null;e.img.onerror=null;e.img.removeAttribute('src');feedbackImages.delete(url);
+   clearTimeout(e.timer);e.img.onload=null;e.img.onerror=null;e.img.removeAttribute('src');feedbackImages.delete(url);
   }else if(e.key!==active)e.img.fetchPriority=FEEDBACK_COUNTS[e.key]-e.n<4?'high':'auto';
  }
 }
@@ -319,7 +321,7 @@ function loadMore(){
   b.onclick=()=>{
    if(state==='failed'){failed--;state=e.state='pending';b.textContent='正在重新加载…';update();img.removeAttribute('src');startFeedbackImage(e,'high');return;}
    if(state!=='loaded')return;
-   if(typeof dialog.showModal==='function'){dialog.querySelector('img').src=e.url;dialog.showModal()}else window.open(e.url,'_blank','noopener');
+   if(typeof dialog.showModal==='function'){dialog.querySelector('img').src=img.currentSrc||img.src;dialog.showModal()}else window.open(img.currentSrc||img.src,'_blank','noopener');
   };
   refresh();startFeedbackImage(e,total-n<4?'high':item[1]==='course'?'low':'auto');
  }
