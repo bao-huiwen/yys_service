@@ -539,7 +539,7 @@
     "category": "课程类",
     "subcategory": "术数课程",
     "name": "梅花易数",
-    "price": "2000",
+    "price": "4800",
     "remark": "直播",
     "description": "以群内通知为主",
     "tags": [
@@ -549,21 +549,7 @@
     "priceType": "fixed_or_start",
     "spec": "直播"
   },
-  {
-    "id": "YY-033",
-    "category": "课程类",
-    "subcategory": "术数课程",
-    "name": "梅花易数",
-    "price": "2800",
-    "remark": "录制",
-    "description": "以群内通知为主",
-    "tags": [
-      "学习",
-      "术数"
-    ],
-    "priceType": "fixed_or_start",
-    "spec": "录制"
-  },
+
   {
     "id": "YY-034",
     "category": "课程类",
