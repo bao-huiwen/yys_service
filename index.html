@@ -374,8 +374,11 @@ const ACTIVITIES = [
 
     {
         title: '圣诞灵签',
-        date: '长期起码到圣诞节之前都有之后也在啊哈哈哈哈',
-        text: '点击链接：https://bao-huiwen.github.io/sdwx/',
+        date: '2026-11-21',
+    text: `点击链接：https://bao-huiwen.github.io/sdwx
+
+长期都有，圣诞节之前之后都在啊哈哈哈哈。`,
+
         images: [
             'images/activities/event-03/03.jpg',
         ]
@@ -397,30 +400,15 @@ window.YY_APP={products:P,matches,start,previous,render,ROOT,SUB};render();
 })();
 </script><script>
 (function(){
- const url='https://hits.sh/bao-huiwen.github.io/yys_service.svg?view=total&label=%E6%AC%A1&color=a88752&labelColor=15352e';
- let badge=null,state='pending',attempt=0;
- function sync(){
-  const slot=document.querySelector('.yy-hit-slot');
-  if(!slot)return;
-  if(state==='loaded'){if(badge.parentNode!==slot)slot.replaceChildren(badge);}
-  else slot.textContent=state==='failed'?'暂不可用':'统计中…';
- }
- function load(){
-  attempt++;
-  const img=new Image();
-  img.alt='累计访问次数';
-  img.style.cssText='height:20px;width:auto;vertical-align:middle;max-width:100%';
-  img.fetchPriority='low';
-  img.onload=()=>{badge=img;state='loaded';sync();};
-  img.onerror=()=>{
-   if(attempt<=3){setTimeout(load,attempt*1500);}
-   else{state='failed';sync();}
-  };
-  img.src=url;
- }
+ const badge=new Image();
+ badge.alt='累计访问次数';badge.style.cssText='height:20px;width:auto;vertical-align:middle;max-width:100%';
+ badge.fetchPriority='low';badge.referrerPolicy='no-referrer';
+ let failed=false;
+ function sync(){const slot=document.querySelector('.yy-hit-slot');if(!slot)return;if(failed){slot.textContent='暂不可用';return;}if(badge.parentNode!==slot)slot.appendChild(badge);}
+ badge.onerror=()=>{failed=true;sync();};
  new MutationObserver(sync).observe(document.getElementById('app'),{childList:true});
  sync();
- load();
+ badge.src='https://hits.sh/bao-huiwen.github.io/yys_service.svg?view=total&label=%E6%AC%A1&color=a88752&labelColor=15352e';
 })();
 </script>
 </body></html>
